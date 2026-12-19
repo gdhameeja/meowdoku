@@ -8,6 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#ffd3e0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
 <style>
@@ -43,16 +46,17 @@ h1,h2,.pop{font-family:"Mochiy Pop One","M PLUS Rounded 1c",ui-rounded,system-ui
 #tiles{position:absolute;inset:0;overflow:visible}
 #tiles g{transform-box:fill-box;transform-origin:center}
 .cell{position:absolute;width:var(--c);height:var(--c);left:0;top:0}
-.puff{position:absolute;inset:7%;border-radius:30%;background:#ffffff57;box-shadow:inset 0 2px 0 #ffffff80}
+.puff{position:absolute;inset:4%;border-radius:22%;background:#ffffff2e;transition:background .18s}
+#board:not(.ic) .puff svg{display:none}
 .puff svg{position:absolute;inset:26%;width:48%;height:48%;opacity:.55;transition:opacity .25s,transform .25s}
 .cell.m .puff svg,.cell.k .puff svg{opacity:0;transform:scale(.3)}
-.paw{position:absolute;inset:24%;width:52%;height:52%;visibility:hidden}.cell.m .paw{visibility:visible}.cell.m .paw use{opacity:.5}
+.paw{position:absolute;inset:19%;width:62%;height:62%;visibility:hidden}.cell.m .paw{visibility:visible}.cell.m .puff{background:var(--mk)}
 .cell.k{z-index:2}
 .cat-w{position:absolute;inset:-5% -3% 1%;pointer-events:none}
 .breathe{width:100%;height:100%;transform-origin:50% 100%;animation:br 2.8s ease-in-out infinite}
 @keyframes br{50%{transform:scale(1.025,.965)}}
 .cell svg.cat{width:100%;height:100%;display:block;overflow:visible}
-.cell.hl .puff{background:#ffffffc0}
+.cell.hl .puff{background:#ffffffc0;box-shadow:inset 0 0 0 2px var(--mk)}.cell.m.hl .puff{background:var(--mk);box-shadow:0 0 0 2px #fff}
 .cell.tg::after{content:"";position:absolute;inset:5%;border-radius:32%;border:4px solid #fff;box-shadow:0 0 0 3px var(--pinkd);animation:tg .9s ease-in-out infinite}
 @keyframes tg{50%{transform:scale(.88)}}
 .cell.cur::before{content:"";position:absolute;inset:2%;border-radius:32%;border:3px dashed #7b6cf0;z-index:1}
@@ -157,7 +161,7 @@ const squish=(el,k=1)=>an(el,[{transform:'scale(1)'},{transform:`scale(${1+.1*k}
 
 /* ---------- save ---------- */
 const KEY='mochi-meows-1';
-let S={level:1,wins:0,cats:10,buddy:0,scene:0,sound:true,music:true,autoPaws:false,zen:false,games:{},mode:'journey',daily:'',seen:false};
+let S={level:1,wins:0,cats:10,buddy:0,scene:0,sound:true,music:true,autoPaws:false,icons:false,zen:false,games:{},mode:'journey',daily:'',seen:false};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
@@ -488,7 +492,7 @@ const LEVELS=`
 function levelPuzzle(l){const reg=[...LEVELS[l-1]].map(c=>parseInt(c,36)),n=Math.sqrt(reg.length);return{n,reg,sol:other(n,reg,[])}}
 
 /* ---------- game ---------- */
-const COL=['#ff9fb6','#ffdc6b','#8fdcb2','#93d3fb','#c3a8f6','#ffb27a','#cbe47a','#d3ab8b','#f3ebe6','#8ea4f2'],NAME=['strawberry','star','leaf','cloud','moon','fish','clover','cookie','milk','blueberry'];
+const COL=['#ff9fb6','#ffdc6b','#8fdcb2','#93d3fb','#c3a8f6','#ffb27a','#cbe47a','#d3ab8b','#f3ebe6','#8ea4f2'],NAME=['pink','yellow','green','sky blue','purple','orange','lime','brown','white','dark blue'];
 let G=null,busy=false,tool='paw',els=[],C=40,cur=-1,hintS=null;
 const today=()=>{const d=new Date();return`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
 const fixed=()=>S.mode==='journey'&&S.level<=LEVELS.length;
@@ -520,7 +524,8 @@ function layout(){if(!G)return;const n=G.n,low=H<=620,avW=Math.min(W-34,540),avH
   $('tiles').innerHTML=G.cols.map((q,k)=>{const d=regionPath(k,C,1.6,C*.3),c=COL[q];return`<g data-k="${k}"><path d="${d}" fill="${shade(c,-.24)}" transform="translate(0 ${C*.055})"/><path d="${d}" fill="${c}"/></g>`}).join('');
   els.forEach((e,i)=>e.style.transform=`translate(${i%n*C}px,${(i/n|0)*C}px)`)}
 function build(){const n=G.n;clearHint();cur=-1;
-  $('cells').innerHTML=G.reg.map(k=>{const q=G.cols[k],c=COL[q],d=shade(c,-.42);return`<div class="cell"><div class="puff"><svg fill="${shade(c,-.2)}" color="${shade(c,-.2)}"><use href="#m${q}"/></svg></div><svg class="paw" fill="${d}"><use href="#paw"/></svg></div>`}).join('');
+  $('board').classList.toggle('ic',!!S.icons);
+  $('cells').innerHTML=G.reg.map(k=>{const q=G.cols[k],c=COL[q];return`<div class="cell" style="--mk:${shade(c,-.3)}"><div class="puff"><svg fill="${shade(c,-.2)}" color="${shade(c,-.2)}"><use href="#m${q}"/></svg></div><svg class="paw" fill="#fff"><use href="#paw"/></svg></div>`}).join('');
   els=[...$('cells').children];layout();hearts();label();
   els.forEach((e,i)=>{if(G.cells[i]===1)e.classList.add('m');if(G.cells[i]===2)putCat(i);const r=i/n|0,c=i%n;an(e.firstChild,[{transform:'scale(0)'},{transform:'scale(1)'}],700,{delay:120+(r+c)*38,ease:BOING})});
   [...$('tiles').children].forEach((g,i)=>{an(g,[{transform:'scale(0)',opacity:0},{transform:'scale(1)',opacity:1}],750,{delay:i*50,ease:BOING});snd.pop(i+2,i*.05,.1)});
@@ -603,7 +608,7 @@ function hint(){
   else{const cand=G.cells.map(v=>v?0:1),done=new Set();G.cells.forEach((v,i)=>{if(v===2){for(let j=0;j<n*n;j++)if(hits(i,j,n,G.reg))cand[j]=0;done.add('row'+(i/n|0)).add('column'+i%n).add('reg'+G.reg[i])}});
     h=step(n,G.reg,G.gs,cand,done)||{cat:G.sol.map((c,r)=>r*n+c).find(i=>G.cells[i]!==2),g:[]};
     const nm=g=>g.t==='reg'?`the ${NAME[G.cols[g.k]]} patch`:`this ${g.t}`,g=h.g[0];
-    t=!g?'Trust my whiskers, a cat belongs here.':h.cat!=null?`Only one cozy spot is left in ${nm(g)}!`:h.lv===3?`A cat on a ringed spot would leave no room in ${nm(g)}.`:h.k===1?(h.a==='reg'?`The ${NAME[G.cols[g.k]]} cat must nap in this ${h.b}, so the ringed spots are out.`:`This ${h.a}'s cat must be in the ${NAME[G.cols[h.K[0]]]} patch, so the ringed spots are out.`):h.a==='reg'?`These ${h.k} patches fill up ${h.k} ${h.b}s, so nobody else fits there.`:`These ${h.k} ${h.a}s use up ${h.k} patches, so their other spots are out.`}
+    t=!g?'Trust my whiskers, a cat belongs here.':h.cat!=null?`Only one cozy spot is left in ${nm(g)}!`:h.lv===3?`A cat on a ringed spot would leave no room in ${nm(g)}.`:h.k===1?(h.a==='reg'?`The cat in the ${NAME[G.cols[g.k]]} patch must nap in this ${h.b}, so the ringed spots are out.`:`This ${h.a}'s cat must be in the ${NAME[G.cols[h.K[0]]]} patch, so the ringed spots are out.`):h.a==='reg'?`These ${h.k} patches fill up ${h.k} ${h.b}s, so nobody else fits there.`:`These ${h.k} ${h.a}s use up ${h.k} patches, so their other spots are out.`}
   hintS=h;h.g.forEach(g=>g.c.forEach(i=>els[i].classList.add('hl')));(h.cat!=null?[h.cat]:h.out).forEach(i=>els[i].classList.add('tg'));
   $('hint').classList.add('on');$('hintT').textContent='Do it';squish($('hint'));face('happy',900);say(t)}
 
@@ -639,7 +644,7 @@ function shut(id){const o=$(id),c=o.firstElementChild;$('app').inert=false;an(c,
 const X='<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="#b8577a" stroke-width="3.500" stroke-linecap="round"/></svg>';
 document.querySelectorAll('.x').forEach(x=>x.innerHTML=X);
 async function go(mode,n,fresh){shut('menu');busy=true;await leave();busy=false;start(mode,n,fresh)}
-const TOG=[['sound','Sounds'],['music','Lullaby music'],['autoPaws','Fill in paw prints for me'],['zen','Endless hearts']];
+const TOG=[['sound','Sounds'],['music','Lullaby music'],['autoPaws','Fill in paw prints for me'],['icons','Patch icons'],['zen','Endless hearts']];
 function menu(){const f=S.games.free?.n;$('menuC').innerHTML=`<button class="x" data-close aria-label="Close">${X}</button><h2>Mochi Meows</h2>
 <button class="big pop" data-go="journey">Journey, level ${S.level}${S.level<=LEVELS.length?' of '+LEVELS.length:''}</button><button class="big alt pop" data-go="daily" ${todayDone()?'disabled style="opacity:.6"':''}>${todayDone()?'Daily cat done, back tomorrow':'Daily cat'}</button><button class="big lav pop" data-album>Cat album, ${S.cats} of ${CATS.length}</button>
 <h3>Free play, pick a size</h3><div class="row">${[5,6,7,8,9,10].map(n=>`<button class="chip" data-free="${n}" aria-pressed="${S.mode==='free'&&f===n}">${n}×${n}</button>`).join('')}</div>
@@ -650,7 +655,7 @@ $('menuB').onclick=()=>{if(busy)return;menu();open('menu')};
 $('menuC').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.go)S.mode===d.go&&!G.over?shut('menu'):go(d.go);else if(d.free)go('free',+d.free,!(S.mode!=='free'&&S.games.free?.n===+d.free));else if('restart' in d)restart('menu');else if('help' in d)open('help');else if('album' in d){album();open('album')}
   else if(d.sc){S.scene=+d.sc;save();$('menuC').querySelectorAll('[data-sc]').forEach(q=>q.setAttribute('aria-pressed',q===b));$('scene').style.opacity=0;setTimeout(()=>{drawScene();$('scene').style.opacity=1;[5,6,7,8,9].forEach((q,k)=>snd.paw(q,k*.09))},RM?0:380)}
-  else if(d.t){S[d.t]=!S[d.t];b.setAttribute('aria-checked',S[d.t]);save();if(AC){out.gain.setTargetAtTime(S.sound?.8:0,AC.currentTime,.05);mus.gain.setTargetAtTime(S.music?.5:0,AC.currentTime,.2)}hearts();
+  else if(d.t){S[d.t]=!S[d.t];$('board').classList.toggle('ic',!!S.icons);b.setAttribute('aria-checked',S[d.t]);save();if(AC){out.gain.setTargetAtTime(S.sound?.8:0,AC.currentTime,.05);mus.gain.setTargetAtTime(S.music?.5:0,AC.currentTime,.2)}hearts();
     if(d.t==='zen'&&!S.zen&&G.g.hearts<1){G.g.hearts=3;hearts()}}};
 async function restart(id){shut(id);G.g.hearts=3;G.g.time=0;G.g.combo=0;G.g.cells=Array(G.n**2).fill(0);save();busy=true;await leave();busy=false;start(S.mode)}
 $('more').onclick=()=>{G.g.hearts=3;save();hearts();[...$('hearts').children].forEach((h,i)=>{an(h,[{transform:'scale(0)'},{transform:'scale(1)'}],700,{delay:200+i*120,ease:BOING});snd.bell(5+i*2,.2+i*.12)});shut('lose');say('All rested! Let\'s try again.')};
@@ -658,7 +663,7 @@ $('again').onclick=()=>restart('lose');
 function album(){$('albumP').textContent=S.cats<CATS.length?'Every solved puzzle brings a new cat home. Tap one to make it your buddy.':'Everyone is home! Tap a cat to make it your buddy.';$('albumG').innerHTML=CATS.map((c,i)=>`<button class="al" data-i="${i}" aria-pressed="${S.buddy===i}" ${i<S.cats?'':'disabled'}>${cat(i)}${i<S.cats?c[0]:'Not met yet'}</button>`).join('')}
 $('albumG').onclick=e=>{const b=e.target.closest('.al');if(!b||b.disabled)return;S.buddy=+b.dataset.i;save();buddy();document.querySelectorAll('.al').forEach(q=>q.setAttribute('aria-pressed',q===b));b.firstChild.classList.add('happy');setTimeout(()=>b.firstChild.classList.remove('happy'),1300);snd.voice(S.buddy);snd.purr(1.1);const r=b.getBoundingClientRect();burst(r.x+r.width/2,r.y+r.height/2,14)};
 document.addEventListener('click',e=>{if(e.target.closest('[data-close]'))shut(e.target.closest('.ov').id);else if(['menu','album','help'].includes(e.target.id))shut(e.target.id)});
-$('rules').innerHTML=[['One cat in every row and every column.',Array(16).fill(4),{1:0,7:1,8:3,14:5}],['One cat in every coloured patch.',[0,0,1,1,0,0,1,1,2,2,3,1,2,3,3,3],{1:0,7:1,8:3,14:5}],['Cats like space, so none may touch, not even corner to corner.',[3,3,3,3,3,3,3,3,3],{4:2,0:-1,1:-1,2:-1,3:-1,5:-1,6:-1,7:-1,8:-1}]].map(([t,r,c])=>`<div class="rule"><div class="mini" style="grid-template-columns:repeat(${Math.sqrt(r.length)},1fr)">${r.map((k,i)=>`<b style="background:${COL[k]}">${c[i]>=0?cat(c[i]):c[i]===-1?`<svg fill="${shade(COL[k],-.35)}" style="inset:22%;width:56%;height:56%"><use href="#paw"/></svg>`:''}</b>`).join('')}</div><span>${t}</span></div>`).join('')+'<p style="text-align:left">Tap to leave a paw print where a cat can\'t go, or slide to leave many. Double-tap to tuck in a cat. A wrong guess costs a heart.</p>';
+$('rules').innerHTML=[['One cat in every row and every column.',Array(16).fill(4),{1:0,7:1,8:3,14:5}],['One cat in every coloured patch.',[0,0,1,1,0,0,1,1,2,2,3,1,2,3,3,3],{1:0,7:1,8:3,14:5}],['Cats like space, so none may touch, not even corner to corner.',[3,3,3,3,3,3,3,3,3],{4:2,0:-1,1:-1,2:-1,3:-1,5:-1,6:-1,7:-1,8:-1}]].map(([t,r,c])=>`<div class="rule"><div class="mini" style="grid-template-columns:repeat(${Math.sqrt(r.length)},1fr)">${r.map((k,i)=>`<b style="background:${c[i]===-1?shade(COL[k],-.3):COL[k]}">${c[i]>=0?cat(c[i]):c[i]===-1?`<svg fill="#fff" style="inset:22%;width:56%;height:56%"><use href="#paw"/></svg>`:''}</b>`).join('')}</div><span>${t}</span></div>`).join('')+'<p style="text-align:left">Tap to leave a paw print where a cat can\'t go, or slide to leave many. Double-tap to tuck in a cat. A wrong guess costs a heart.</p>';
 
 /* ---------- go ---------- */
 size();drawScene();buddy();start(S.mode==='daily'&&todayDone()?'journey':S.mode);requestAnimationFrame(loop);
@@ -667,5 +672,6 @@ setInterval(()=>{if(G&&!G.over&&!document.hidden&&!document.querySelector('.ov.o
 window.mochi={snd,rare,get G(){return G},start,S,generate,other,grade,mid,hint,sizeFor};
 }
 </script>
+<script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body>
 </html>
