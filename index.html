@@ -85,7 +85,7 @@ h1,h2,.pop{font-family:"Mochiy Pop One","M PLUS Rounded 1c",ui-rounded,system-ui
 .card p{margin:0 0 14px}
 .x{position:absolute;right:14px;top:14px;width:44px;height:44px;border-radius:50%;background:#ffe3ec;display:grid;place-items:center}.x svg{width:18px}
 .big{display:block;width:100%;min-height:56px;border-radius:22px;background:var(--pink);box-shadow:0 5px 0 var(--pinkd);color:#4a1f33;font-size:18px;margin-top:12px;padding:8px 14px}
-.big.alt{background:#c9e9ff;box-shadow:0 5px 0 #92c6e8;color:#28506b}.big.lav{background:#ddd0ff;box-shadow:0 5px 0 #b09be6;color:#463677}
+.big.alt{background:#c9e9ff;box-shadow:0 5px 0 #92c6e8;color:#28506b}.big.sun{background:#ffe9a3;box-shadow:0 5px 0 #e3c05f;color:#5f4612}.big.lav{background:#ddd0ff;box-shadow:0 5px 0 #b09be6;color:#463677}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .chip{flex:1;font-size:14px;min-width:46px;min-height:46px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 2px var(--line);font-weight:800;padding:4px}
 .chip[aria-pressed=true]{background:#ffd9e4;box-shadow:inset 0 0 0 3px var(--pinkd)}
@@ -97,6 +97,11 @@ h1,h2,.pop{font-family:"Mochiy Pop One","M PLUS Rounded 1c",ui-rounded,system-ui
 #albumG{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
 .al{padding:6px 2px 8px;border-radius:20px;background:#fff;box-shadow:inset 0 0 0 2px var(--line);font-weight:800;font-size:13px}
 .al svg{width:76%;display:block;margin:0 auto;overflow:visible}.al[aria-pressed=true]{background:#ffe3ec;box-shadow:inset 0 0 0 3px var(--pinkd)}
+.lv{position:relative;min-height:58px;padding:6px 2px;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 2px var(--line);font-weight:800;font-size:18px;line-height:1.15}
+.lv small{display:block;font-size:12px;font-weight:700;color:var(--soft)}
+.lv.done{background:#d5f3e2;box-shadow:inset 0 0 0 2px #8fdcb2}.lv.done svg{position:absolute;right:5px;top:5px;width:14px;height:14px}
+.lv[aria-current]{box-shadow:inset 0 0 0 3px var(--pinkd)}.lv:disabled{cursor:default;background:#f4e9ee;box-shadow:none;color:var(--soft)}.lv:disabled svg{width:20px;height:20px;display:block;margin:0 auto 2px}
+#levelsG{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
 .al:disabled{cursor:default;color:var(--soft)}.al:disabled svg{opacity:.16;filter:brightness(0)}
 #winCat{height:170px;margin:4px 0 6px;position:relative}#winCat svg{height:100%;overflow:visible}
 .rule{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;text-align:left;margin:12px 0;font-weight:700}
@@ -141,6 +146,7 @@ h1,h2,.pop{font-family:"Mochiy Pop One","M PLUS Rounded 1c",ui-rounded,system-ui
 </main>
 <div class="ov" id="menu" role="dialog" aria-label="Menu"><div class="card" id="menuC"></div></div>
 <div class="ov" id="album" role="dialog" aria-label="Cat album"><div class="card"><button class="x" data-close aria-label="Close"></button><h2>Cat album</h2><p id="albumP"></p><div id="albumG"></div></div></div>
+<div class="ov" id="levels" role="dialog" aria-label="Levels"><div class="card"><button class="x" data-close aria-label="Close"></button><h2>Levels</h2><p id="levelsP"></p><button class="tog" id="allLv" role="switch">Unlock all levels<i></i></button><div id="levelsG"></div></div></div>
 <div class="ov" id="help" role="dialog" aria-label="How to play"><div class="card"><button class="x" data-close aria-label="Close"></button><h2>How to play</h2><div id="rules"></div><button class="big pop" data-close>Got it</button></div></div>
 <div class="ov" id="win" role="dialog" aria-label="Puzzle solved"><div class="card"><h2 id="winH">Purrfect!</h2><div id="winCat"></div><p id="winP"></p><button class="big pop" id="next">Next puzzle</button></div></div>
 <div class="ov" id="lose" role="dialog" aria-label="Out of hearts"><div class="card"><h2>Nap time…</h2><div id="loseCat" style="height:130px"></div><p>That was the last heart. The kitties had a little snooze and they're ready when you are.</p><button class="big pop" id="more">Keep going, 3 new hearts</button><button class="big alt pop" id="again">Start this puzzle over</button></div></div>
@@ -161,8 +167,9 @@ const squish=(el,k=1)=>an(el,[{transform:'scale(1)'},{transform:`scale(${1+.1*k}
 
 /* ---------- save ---------- */
 const KEY='mochi-meows-1';
-let S={level:1,wins:0,cats:10,buddy:0,scene:0,sound:true,music:true,autoPaws:false,icons:false,zen:false,games:{},mode:'journey',daily:'',seen:false};
+let S={level:1,wins:0,cats:10,buddy:0,scene:0,sound:true,music:true,autoPaws:false,icons:false,zen:false,allLevels:false,games:{},stash:{},mode:'journey',daily:'',seen:false};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+if(!S.solved)S.solved=Array.from({length:S.level-1},(_,i)=>i+1); // saves from before the level browser only ever moved forward
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 /* ---------- cats ---------- */
@@ -498,9 +505,12 @@ const today=()=>{const d=new Date();return`${d.getFullYear()}-${d.getMonth()+1}-
 const fixed=()=>S.mode==='journey'&&S.level<=LEVELS.length;
 const sizeFor=l=>l<=LEVELS.length?Math.sqrt(LEVELS[l-1].length):l%3?10:9;
 const todayDone=()=>S.daily===today();
+const unsolved=l=>{while(S.solved.includes(l))l++;return l}; // first unsolved level from l on
+const unlocked=l=>S.allLevels||S.solved.includes(l)||l===S.level||l===unsolved(1);
 function start(mode,n,fresh){
   S.mode=mode;let g=S.games[mode];
   const id=mode==='journey'?'L'+S.level:mode==='daily'?'d'+today():null;
+  if(mode==='journey'&&S.stash[id]){g=S.stash[id];delete S.stash[id]}
   if(fresh||!g||(id&&g.seed!==id)||(n&&g.n!==n)){const seed=id||'f'+Date.now();const N=mode==='journey'?sizeFor(S.level):mode==='daily'?7+new Date().getDate()%3:n||6;g={seed,n:N,cells:Array(N*N).fill(0),hearts:3,time:0}}
   S.games[mode]=g;const p=fixed()?levelPuzzle(S.level):generate(g.n,g.seed),r=rng(g.seed+'look'),newest=S.cats-1;
   const pool=shuf([...Array(S.cats-1).keys()],r).slice(0,g.n-1).concat(newest);
@@ -556,7 +566,7 @@ async function tryCat(i){
     if(!S.zen&&G.g.hearts<1){$('loseCat').innerHTML=cat(S.buddy,'zz').replace('<svg ','<svg height="100%" ');open('lose')}}}
 function why(i){const n=G.n;for(let j=0;j<n*n;j++)if(G.cells[j]===2&&j!==i&&hits(i,j,n,G.reg)){const q=CATS[G.cats[G.reg[j]]][0];return G.reg[i]===G.reg[j]?`${q} already lives in that patch!`:(i/n|0)===(j/n|0)?`${q} already has that row!`:i%n===j%n?`${q} already has that column!`:`Too close! ${q} needs some space.`}return'Nope, not this kitty\'s spot. I left a paw print there.'}
 function win(){const g=G,mode=S.mode,r=$('board').getBoundingClientRect();const t=Math.round(G.g.time),hl=G.g.hearts;
-  S.wins++;delete S.games[mode];if(mode==='journey')S.level++;if(mode==='daily')S.daily=today();let nu=-1;if(S.cats<CATS.length)nu=S.cats++;save();
+  S.wins++;delete S.games[mode];let again=false;if(mode==='journey'){const l=S.level;again=S.solved.includes(l);if(!again)S.solved.push(l);const nx=unsolved(l+1);S.level=S.allLevels?nx:unsolved(1)}if(mode==='daily')S.daily=today();let nu=-1;if(!again&&S.cats<CATS.length)nu=S.cats++;save();
   say('Everyone is tucked in!');
   G.cells.map((v,i)=>v===2?i:-1).filter(i=>i>=0).forEach((i,q)=>setTimeout(()=>{if(G!==g)return;const w=els[i].querySelector('.cat-w');w.querySelector('.cat').classList.add('happy');an(w,[{transform:'none'},{transform:'scale(1.2,.75)',offset:.18},{transform:'translateY(-62%) scale(.9,1.14) rotate(8deg)',offset:.48},{transform:'scale(1.22,.74)',offset:.76},{transform:'none'}],680,{ease:'ease-in-out'});snd.bell(5+q,0,.16,1.4);snd.pop(5+q,.02,.08);ripple(i,.6);const [x,y]=mid(i);burst(x,y,12,{up:160});buzz(8)},650+q*115));
   setTimeout(()=>{if(G!==g)return;[0,2,4,5,7,9].forEach((q,k)=>snd.bell(q+5,k*.07,.11,2));snd.purr(2.4);for(let k=0;k<5;k++)setTimeout(()=>burst(r.left+R(0,r.width),r.top+R(0,r.height*.7),34,{kinds:['h0','h1','h2','s0','s1','s2','petal','paw'],v:430,up:240,life:[1.1,2.2],s:[12,28],g:340}),k*130);
@@ -646,29 +656,43 @@ document.querySelectorAll('.x').forEach(x=>x.innerHTML=X);
 async function go(mode,n,fresh){shut('menu');busy=true;await leave();busy=false;start(mode,n,fresh)}
 const TOG=[['sound','Sounds'],['music','Lullaby music'],['autoPaws','Fill in paw prints for me'],['icons','Patch icons'],['zen','Endless hearts']];
 function menu(){const f=S.games.free?.n;$('menuC').innerHTML=`<button class="x" data-close aria-label="Close">${X}</button><h2>Mochi Meows</h2>
-<button class="big pop" data-go="journey">Journey, level ${S.level}${S.level<=LEVELS.length?' of '+LEVELS.length:''}</button><button class="big alt pop" data-go="daily" ${todayDone()?'disabled style="opacity:.6"':''}>${todayDone()?'Daily cat done, back tomorrow':'Daily cat'}</button><button class="big lav pop" data-album>Cat album, ${S.cats} of ${CATS.length}</button>
+<button class="big pop" data-go="journey">Journey, level ${S.level}${S.level<=LEVELS.length?' of '+LEVELS.length:''}</button><button class="big sun pop" data-levels>Browse levels</button><button class="big alt pop" data-go="daily" ${todayDone()?'disabled style="opacity:.6"':''}>${todayDone()?'Daily cat done, back tomorrow':'Daily cat'}</button><button class="big lav pop" data-album>Cat album, ${S.cats} of ${CATS.length}</button>
 <h3>Free play, pick a size</h3><div class="row">${[5,6,7,8,9,10].map(n=>`<button class="chip" data-free="${n}" aria-pressed="${S.mode==='free'&&f===n}">${n}×${n}</button>`).join('')}</div>
 <h3>Scenery</h3><div class="row">${SC.map((s,i)=>`<button class="chip sc" data-sc="${i}" aria-pressed="${S.scene===i}"><span style="background:linear-gradient(${s.a},${s.b} 60%,${s.near} 61%)"></span>${s.n}</button>`).join('')}</div>
 <h3>Settings</h3>${TOG.map(([k,t])=>`<button class="tog" role="switch" aria-checked="${S[k]}" data-t="${k}">${t}<i></i></button>`).join('')}
 <div class="row" style="margin-top:12px"><button class="chip" data-restart>Restart puzzle</button><button class="chip" data-help>How to play</button></div>`}
 $('menuB').onclick=()=>{if(busy)return;menu();open('menu')};
 $('menuC').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.go)S.mode===d.go&&!G.over?shut('menu'):go(d.go);else if(d.free)go('free',+d.free,!(S.mode!=='free'&&S.games.free?.n===+d.free));else if('restart' in d)restart('menu');else if('help' in d)open('help');else if('album' in d){album();open('album')}
+  if(d.go)S.mode===d.go&&!G.over?shut('menu'):go(d.go);else if(d.free)go('free',+d.free,!(S.mode!=='free'&&S.games.free?.n===+d.free));else if('restart' in d)restart('menu');else if('help' in d)open('help');else if('levels' in d){levels();open('levels');$('levelsG').querySelector('[aria-current]')?.scrollIntoView({block:'center'})}else if('album' in d){album();open('album')}
   else if(d.sc){S.scene=+d.sc;save();$('menuC').querySelectorAll('[data-sc]').forEach(q=>q.setAttribute('aria-pressed',q===b));$('scene').style.opacity=0;setTimeout(()=>{drawScene();$('scene').style.opacity=1;[5,6,7,8,9].forEach((q,k)=>snd.paw(q,k*.09))},RM?0:380)}
   else if(d.t){S[d.t]=!S[d.t];$('board').classList.toggle('ic',!!S.icons);b.setAttribute('aria-checked',S[d.t]);save();if(AC){out.gain.setTargetAtTime(S.sound?.8:0,AC.currentTime,.05);mus.gain.setTargetAtTime(S.music?.5:0,AC.currentTime,.2)}hearts();
     if(d.t==='zen'&&!S.zen&&G.g.hearts<1){G.g.hearts=3;hearts()}}};
 async function restart(id){shut(id);G.g.hearts=3;G.g.time=0;G.g.combo=0;G.g.cells=Array(G.n**2).fill(0);save();busy=true;await leave();busy=false;start(S.mode)}
 $('more').onclick=()=>{G.g.hearts=3;save();hearts();[...$('hearts').children].forEach((h,i)=>{an(h,[{transform:'scale(0)'},{transform:'scale(1)'}],700,{delay:200+i*120,ease:BOING});snd.bell(5+i*2,.2+i*.12)});shut('lose');say('All rested! Let\'s try again.')};
 $('again').onclick=()=>restart('lose');
+const TICK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6" fill="none" stroke="#2f8a5b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',LOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#b394a6" stroke-width="3"/><rect x="4" y="10.500" width="16" height="11" rx="3.500" fill="#b394a6"/></svg>';
+function levels(){const N=LEVELS.length,top=Math.max(N,S.level,unsolved(1));$('levelsP').textContent=`${S.solved.filter(l=>l<=N).length} of ${N} solved. ${S.allLevels?'Every level is open.':'Solve a level to open the next one.'}`;$('allLv').setAttribute('aria-checked',S.allLevels);
+  $('levelsG').innerHTML=Array.from({length:top},(_,i)=>{const l=i+1,done=S.solved.includes(l),ok=unlocked(l),n=sizeFor(l);return`<button class="lv${done?' done':''}" data-l="${l}" ${l===S.level?'aria-current="true"':''} ${ok?'':'disabled'} aria-label="Level ${l}, ${n} by ${n}${done?', solved':ok?'':', locked'}">${ok?`${done?TICK:''}${l}<small>${n}×${n}</small>`:`${LOCK}<small>${l}</small>`}</button>`}).join('')}
+$('allLv').onclick=()=>{S.allLevels=!S.allLevels;save();levels()};
+$('levelsG').onclick=e=>{const b=e.target.closest('.lv');if(b&&!b.disabled)playLevel(+b.dataset.l)};
+// switching level keeps the half-done board, so coming back picks up where you left off
+async function playLevel(l){shut('levels');if(S.mode==='journey'&&S.level===l&&!G.over)return;
+  const g=S.games.journey;if(l!==S.level){if(g&&g.cells.some(v=>v))S.stash[g.seed]=g;delete S.games.journey;S.level=l;save()}
+  busy=true;await leave();busy=false;start('journey')}
 function album(){$('albumP').textContent=S.cats<CATS.length?'Every solved puzzle brings a new cat home. Tap one to make it your buddy.':'Everyone is home! Tap a cat to make it your buddy.';$('albumG').innerHTML=CATS.map((c,i)=>`<button class="al" data-i="${i}" aria-pressed="${S.buddy===i}" ${i<S.cats?'':'disabled'}>${cat(i)}${i<S.cats?c[0]:'Not met yet'}</button>`).join('')}
 $('albumG').onclick=e=>{const b=e.target.closest('.al');if(!b||b.disabled)return;S.buddy=+b.dataset.i;save();buddy();document.querySelectorAll('.al').forEach(q=>q.setAttribute('aria-pressed',q===b));b.firstChild.classList.add('happy');setTimeout(()=>b.firstChild.classList.remove('happy'),1300);snd.voice(S.buddy);snd.purr(1.1);const r=b.getBoundingClientRect();burst(r.x+r.width/2,r.y+r.height/2,14)};
-document.addEventListener('click',e=>{if(e.target.closest('[data-close]'))shut(e.target.closest('.ov').id);else if(['menu','album','help'].includes(e.target.id))shut(e.target.id)});
+document.addEventListener('click',e=>{if(e.target.closest('[data-close]'))shut(e.target.closest('.ov').id);else if(['menu','album','levels','help'].includes(e.target.id))shut(e.target.id)});
 $('rules').innerHTML=[['One cat in every row and every column.',Array(16).fill(4),{1:0,7:1,8:3,14:5}],['One cat in every coloured patch.',[0,0,1,1,0,0,1,1,2,2,3,1,2,3,3,3],{1:0,7:1,8:3,14:5}],['Cats like space, so none may touch, not even corner to corner.',[3,3,3,3,3,3,3,3,3],{4:2,0:-1,1:-1,2:-1,3:-1,5:-1,6:-1,7:-1,8:-1}]].map(([t,r,c])=>`<div class="rule"><div class="mini" style="grid-template-columns:repeat(${Math.sqrt(r.length)},1fr)">${r.map((k,i)=>`<b style="background:${c[i]===-1?shade(COL[k],-.3):COL[k]}">${c[i]>=0?cat(c[i]):c[i]===-1?`<svg fill="#fff" style="inset:22%;width:56%;height:56%"><use href="#paw"/></svg>`:''}</b>`).join('')}</div><span>${t}</span></div>`).join('')+'<p style="text-align:left">Tap to leave a paw print where a cat can\'t go, or slide to leave many. Double-tap to tuck in a cat. A wrong guess costs a heart.</p>';
 
 /* ---------- go ---------- */
 size();drawScene();buddy();start(S.mode==='daily'&&todayDone()?'journey':S.mode);requestAnimationFrame(loop);
 let rs;addEventListener('resize',()=>{clearTimeout(rs);rs=setTimeout(()=>{const t=W<H;size();layout();(W<H)!==t?drawScene():ambient()},60)});
 setInterval(()=>{if(G&&!G.over&&!document.hidden&&!document.querySelector('.ov.open')){G.g.time++;if(G.g.time%10===0)save()}},1000);
+// keep the screen on while playing; after 10 untouched minutes let the phone sleep as usual
+let wl=null,wlBusy=false,wlT;
+async function awake(){clearTimeout(wlT);wlT=setTimeout(()=>wl?.release().catch(()=>{}),6e5);if(wl||wlBusy||document.hidden||!navigator.wakeLock)return;wlBusy=true;
+  try{const l=await navigator.wakeLock.request('screen');wl=l;l.addEventListener('release',()=>{if(wl===l)wl=null})}catch(e){}wlBusy=false}
+for(const t of ['pointerdown','keydown'])addEventListener(t,awake,true);document.addEventListener('visibilitychange',()=>{if(!document.hidden)awake()});awake();
 window.mochi={snd,rare,get G(){return G},start,S,generate,other,grade,mid,hint,sizeFor};
 }
 </script>
